@@ -76,6 +76,9 @@ async function api(action = "state", args = {}, silent = false) {
     if (!r.ok) throw Error(result.detail || "Request failed");
     $("#status").textContent = "● Connected";
     if (result.message) toast(result.message);
+    // Keep the focused row intact when polling has nothing new to show.
+    if(silent && data && JSON.stringify(data.events)===JSON.stringify(result.events) && data.cfg.running===result.cfg.running)return true;
+    if(silent && document.querySelector('button:active,dialog[open]'))return true;
     data = result;
     if (!silent || !document.activeElement.matches("input,select")) go(page);
     return true;
