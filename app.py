@@ -47,20 +47,41 @@ def seed(c):
     simulate(c, 100, now - 100)
 
 
-def simulate(c, n, start, first=None):
+CITIES = ("Austin", "Boston", "Seattle", "Denver", "Portland", "Chicago")
+
+
+def sample(r):
+    # An account profile precedes the outcome. Legitimate travel, equipment
+    # changes and large purchases overlap with compromised account activity.
+    k = r.randrange(36)
+    home = CITIES[k % len(CITIES)]
+    typical = (22, 48, 92)[(k // len(CITIES)) % 3]
+    compromised = r.random() < 0.12
+    travelling = r.random() < 0.12
+    new_device = r.random() < 0.10
+    factor = 5 if r.random() < 0.06 else 1
+    if compromised:
+        scenario = r.choice(["small", "resale", "resale", "takeover", "takeover"])
+        if scenario == "small":
+            factor = 0.25
+        elif scenario == "resale":
+            factor = r.uniform(3, 10)
+        else:
+            factor = r.uniform(1.5, 6)
+        travelling |= r.random() < 0.45
+        new_device |= r.random() < 0.64
+    region = r.choice([city for city in CITIES if city != home]) if travelling else home
+    device = f"DEV-{k}" if not new_device else f"DEV-{r.randrange(100,500)}"
+    amount = round(typical * factor * r.lognormvariate(0, 0.65), 2)
+    return k, home, amount, device, region, compromised
+
+
+def simulate(c, n, start, first=None, generator=random):
     limit = c.execute("SELECT limit_usd FROM config").fetchone()[0]
     for i in range(n):
-        k = random.randrange(18)
-        bad = random.random() < 0.15
+        k, home, amount, device, region, bad = sample(generator)
         customer = f"CUS-{100+k}"
-        amount = round(random.lognormvariate(5.95 if bad else 3.7, 0.8), 2)
-        device = f"DEV-{k}" if random.random() > (0.8 if bad else 0.04) else "DEV-99"
-        region = (
-            ["Boston", "Denver", "Seattle"][k % 3]
-            if random.random() > (0.65 if bad else 0.02)
-            else "Austin"
-        )
-        ts = start + i if n == 100 else start
+        ts = start + i if n >= 100 else start
         history = rows(
             c,
             "SELECT * FROM events WHERE customer=? ORDER BY ts DESC LIMIT 20",
@@ -70,7 +91,7 @@ def simulate(c, n, start, first=None):
         rules = [
             (amount > limit, 25, "Above amount threshold"),
             (device != f"DEV-{k}", 20, "Unfamiliar device"),
-            (region == "Austin", 20, "Outside home region"),
+            (region != home, 20, "Outside home region"),
             (count >= 4, 15, "Frequency spike"),
             (
                 len(history) >= 3
@@ -89,10 +110,10 @@ def simulate(c, n, start, first=None):
                 customer,
                 amount,
                 "USD",
-                random.choice(["Retail", "Travel", "Food", "Tech"]),
+                generator.choice(["Retail", "Travel", "Food", "Tech"]),
                 region,
                 device,
-                random.choice(["Online", "Card"]),
+                generator.choice(["Online", "Card"]),
                 ts,
                 int(bad),
                 score,

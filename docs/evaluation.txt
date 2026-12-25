@@ -1,0 +1,4 @@
+265 labels out of 2000 synthetic events
+Austin: 330 flags, 48 correct, 14.5% precision, 18.1% recall
+Over $350: 112 flags, 70 correct, 62.5% precision, 26.4% recall
+Combined: 201 flags, 146 correct, 72.6% precision, 55.1% recall

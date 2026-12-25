@@ -63,3 +63,15 @@ The stream advances while polled and resumes on the next request after restart. 
 ## Authorship
 
 OpenAI Codex assisted with implementation, testing, documentation and deployment. Commit dates are unchanged.
+
+## Comparing the detector with simple baselines
+
+Run `python evaluate.py` against a fresh temporary database. A fixed seed generates a separate 2,000-event sequence with 265 simulated positives. All six cities can be a home city. Account profiles set typical spending, and legitimate travel, new devices and occasional large purchases overlap with simulated account misuse. The detector compares a location with the account's home region. It never uses a specific city as a fraud flag.
+
+| Rule | Precision | Recall |
+|---|---:|---:|
+| Austin alone | 14.5% | 18.1% |
+| Amount above $350 | 62.5% | 26.4% |
+| Combined score at least 60 | 72.6% | 55.1% |
+
+The combined detector flagged 201 payments, including 55 false alarms, and missed 119 positives. The synthetic generator and rules still share assumptions. These numbers are useful for regression checks only. A real evaluation needs independent labeled payments, a chronological split, cost-sensitive threshold selection and monitoring by customer segment. The original video predates the revised generator. Existing databases retain their earlier rows until replaced with a fresh DB_PATH.
