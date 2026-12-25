@@ -26,7 +26,9 @@ The first installation requires internet access. The default native database is 
 
 ## Demo
 
-[66-second captioned walkthrough](docs/walkthrough.mp4) · [Test output](docs/test-results.txt)
+The recording shows the Python server scoring synthetic activity. The public browser demo replays pre-scored events.
+
+[Captioned walkthrough](docs/walkthrough.mp4) · [Test output](docs/test-results.txt)
 
 ![Demo screen](docs/1.png)
 
@@ -74,4 +76,4 @@ Run `python evaluate.py` against a fresh temporary database. A fixed seed genera
 | Amount above $350 | 62.5% | 26.4% |
 | Combined score at least 60 | 72.6% | 55.1% |
 
-The combined detector flagged 201 payments, including 55 false alarms, and missed 119 positives. The synthetic generator and rules still share assumptions. These numbers are useful for regression checks only. A real evaluation needs independent labeled payments, a chronological split, cost-sensitive threshold selection and monitoring by customer segment. The original video predates the revised generator. Existing databases retain their earlier rows until replaced with a fresh DB_PATH.
+The combined detector flagged 201 payments, including 55 false alarms, and missed 119 positives. The synthetic generator and rules still share assumptions. These numbers are useful for regression checks only. A real evaluation needs independent labeled payments, a chronological split, cost-sensitive threshold selection and monitoring by customer segment. Existing databases retain their earlier rows until replaced with a fresh DB_PATH.
