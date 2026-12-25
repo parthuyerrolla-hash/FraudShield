@@ -1,4 +1,5 @@
 # FraudShield
+[Live guest demo](https://software-fieldwork.linencucumber17.chatgpt.site/FraudShield/) · [Video](https://software-fieldwork.linencucumber17.chatgpt.site/FraudShield/demo.mp4) · [Portfolio](https://software-fieldwork.linencucumber17.chatgpt.site/)
 
 ## Problem
 
