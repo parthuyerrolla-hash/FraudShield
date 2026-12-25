@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><meta name="description" content="Review flagged payments and see which signals raised the risk score."><meta name="theme-color" content="#101A2E"><meta property="og:title" content="FraudShield"><meta property="og:description" content="Review flagged payments and see which signals raised the risk score."><meta property="og:type" content="website"><meta property="og:image" content="https://software-fieldwork.linencucumber17.chatgpt.site/FraudShield/preview.png"><meta name="twitter:card" content="summary_large_image"><title>FraudShield</title
+  ><link rel="stylesheet" href="/style.css" />
+  <body>
+    <header>
+      <strong><i><svg
+  class="lucide lucide-shield-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+  <path d="m9 12 2 2 4-4" />
+</svg></i>FraudShield</strong><span id="status">● Demo</span
+      ><button onclick="theme()">Light / dark</button
+      ><button onclick="reset()">Reset demo</button>
+    </header>
+    <nav></nav>
+    <main>
+      <div class="row">
+        <h1 id="title" class="push">Demo workspace</h1>
+        <button id="action" class="primary" onclick="api('toggle')">
+          Start simulation
+        </button>
+      </div>
+      <p>
+        Start the stream, then select a transaction to inspect its risk score.
+      </p>
+      <div id="content"></div>
+    </main>
+    <dialog id="panel">
+      <div id="detail"></div>
+      <br /><button onclick="this.closest('dialog').close()">Close</button>
+    </dialog>
+    <div role="status" id="toast"></div>
+    <script src="/app.js"></script>
+    <script src="/common.js"></script>
+  </body>
+</html>

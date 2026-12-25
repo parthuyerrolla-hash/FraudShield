@@ -1,0 +1,60 @@
+# FraudShield
+
+## Problem
+
+Analysts need to decide which unusual payments deserve review and explain the decision. FraudShield ranks synthetic activity and shows the evidence behind each score.
+
+## Try it
+
+The browser demo replays pre-scored examples. The Python version runs the model and stores review decisions in SQLite.
+
+Start the simulation. Open Alerts and select a transaction ID. Review the score, replay the event and resolve the case. Analytics compares decisions to synthetic labels. Simulator changes future decisions.
+
+## Run locally
+
+Extract the archive and open a terminal inside FraudShield. With Docker Compose, run `docker compose up --build`. Open [localhost:4101](http://localhost:4101) after startup. Stop with `docker compose down`. The named volume retains the database.
+
+For a native installation, use Python 3.12 in a fresh virtual environment and run
+
+```sh
+python -m pip install -r requirements.txt
+python -m uvicorn app:app --port 4101
+```
+
+The first installation requires internet access. The default native database is demo.db in this directory. Set DB_PATH in the shell to change it. Use only sample data on a trusted local machine.
+
+## Demo
+
+[66-second captioned walkthrough](docs/walkthrough.mp4) · [Test output](docs/test-results.txt)
+
+![Demo screen](docs/1.png)
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser <-->|HTTP JSON| Server["FastAPI"]
+    Server <--> SQLite
+```
+
+The browser polls every 1.1 seconds. One request per active tick generates a batch. Each event combines six signals with an Isolation Forest fitted to a separate synthetic sample. Scores cap at 100. The low, medium, high and critical bands start at 0, 30, 60 and 80. Only high and critical events enter review. The latest 500 decisions feed the dashboard.
+
+### Data model
+
+events uses a unique transaction ID and stores customer, cost, region, device, time, label, score, reasons and resolution. config holds the stream flag, rate, threshold and last tick.
+
+### API
+
+POST JSON to /api/{action}. Use state to read the current data and reset to replace the shared demo. Responses contain a dashboard snapshot unless specified. Open /docs for the route schema. toggle starts or pauses generation. settings accepts rate (1–10) and limit (1–100000 USD). resolve and replay accept an existing id.
+
+## Results
+
+Replaying an event preserved the original decision. The automated test also verified alert resolution and the start and pause controls. These are functional checks on synthetic data, with no claims about real-world detection accuracy.
+
+## Verification
+
+Run `python -m pip install -r requirements.txt && python test_app.py`. The test uses an isolated database. Measurements are local observations and depend on hardware.
+
+## Limitations and next steps
+
+The stream advances while polled and resumes on the next request after restart. There is no background broker or real payment connection. Scores are illustrative. Add an independent event worker and validate thresholds on representative data before real use.

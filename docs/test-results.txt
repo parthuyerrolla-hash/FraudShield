@@ -1,0 +1,2 @@
+Replay, resolution and stream tests passed
+Elapsed seconds excluding startup 0.092
