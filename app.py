@@ -108,10 +108,10 @@ with transaction() as c:
 
 @app.post("/api/{action}")
 def request(action: str, d: dict):
+    if action == "reset":
+        raise HTTPException(403, "Shared data cannot be reset through HTTP")
     now = int(time.time())
     with transaction() as c:
-        if action == "reset":
-            seed(c)
         if action == "toggle":
             c.execute("UPDATE config SET running=1-running,last=?", (now - 1,))
         if action == "settings":

@@ -12,6 +12,7 @@ with tempfile.TemporaryDirectory() as folder:
         assert result.status_code == 200, result.text
         return result.json()
 
+    assert client.post("/api/reset", json={"user":"admin"}).status_code == 403
     start = time.perf_counter()
     events = call("state")["events"]
     assert len(events) == 100

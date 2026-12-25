@@ -46,7 +46,7 @@ events uses a unique transaction ID and stores customer, cost, region, device, t
 
 ### API
 
-POST JSON to /api/{action}. Use state to read the current data and reset to replace the shared demo. Responses contain a dashboard snapshot unless specified. Open /docs for the route schema. toggle starts or pauses generation. settings accepts rate (1–10) and limit (1–100000 USD). resolve and replay accept an existing id.
+POST JSON to /api/{action}. Use state to read the current data. Shared resets are disabled. To run a fresh demo locally, stop the server and start it with DB_PATH pointing to a new file. Responses contain a dashboard snapshot unless specified. Open /docs for the route schema. toggle starts or pauses generation. settings accepts rate (1–10) and limit (1–100000 USD). resolve and replay accept an existing id.
 
 ## Results
 
@@ -59,3 +59,7 @@ Run `python -m pip install -r requirements.txt && python test_app.py`. The test 
 ## Limitations and next steps
 
 The stream advances while polled and resumes on the next request after restart. There is no background broker or real payment connection. Scores are illustrative. Add an independent event worker and validate thresholds on representative data before real use.
+
+## Authorship
+
+OpenAI Codex assisted with implementation, testing, documentation and deployment. Commit dates are unchanged.
