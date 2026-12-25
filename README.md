@@ -7,6 +7,8 @@ Analysts need to decide which unusual payments deserve review and explain the de
 
 ## Try it
 
+Choose 15, 30 or 60 recent payments. Select mean risk, volume or open alerts to inspect individual scores, individual amounts or the running count of unresolved alerts. Switch the distribution between payment counts and dollars. The Analytics page evaluates all loaded events separately from the chart window. Hover over the chart or focus it and use the arrow keys to read a value.
+
 The browser demo replays pre-scored examples. The Python version runs the model and stores review decisions in SQLite.
 
 Start the simulation. Open Alerts and select a transaction ID. Review the score, replay the event and resolve the case. Analytics compares decisions to synthetic labels. Simulator changes future decisions.

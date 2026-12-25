@@ -23,8 +23,7 @@ function render() {
       .sort((x, y) => y.score - x.score),
     f = e.filter((t) => t.score >= 60),
     tp = f.filter((t) => t.label).length,
-    b = e.filter((t) => t.label),
-    recent = e.slice(0, 45).reverse();
+    b = e.filter((t) => t.label);
   $("#action").textContent = c.running
     ? "Pause simulation"
     : "Start simulation";
@@ -51,17 +50,7 @@ function render() {
           t.resolved ? "Resolved" : t.score >= 60 ? "Open" : "Scored",
         ]),
     );
-  let summary =
-    stats({
-      "Latest events": e.length,
-      "Open alerts": a.length,
-      "Flagged volume": money(f.reduce((s, t) => s + t.amount, 0)),
-      Stream: c.running ? "Live" : "Paused",
-    }) +
-    `<section><h2>Risk score · last 45 decisions</h2>${chart(
-      recent.map((t) => t.score),
-      recent.map((t) => t.id),
-    )}</section>`;
+  const summary = riskOverview(e);
   $("#content").innerHTML =
     page === "Simulator"
       ? `<section><h2>Detection settings</h2><p>Changes affect future events. Scores of 60 or higher create alerts.</p><form class="row"><label>Events per tick<input required type="number" min="1" max="10" name="rate" value="${c.rate}"></label><label>Amount threshold ($)<input required type="number" min="1" max="100000" name="limit" value="${c.limit_usd}"></label><button>Save settings</button></form></section>`
@@ -93,4 +82,147 @@ function render() {
         (ok) => ok && toast("Settings saved"),
       );
     };
+}
+
+// Each point and category is calculated from the currently displayed window.
+let metricIndex = 0,
+  span = 1,
+  splitBy = 0,
+  chartRows = [];
+function chooseMetric(kind, index) {
+  if (kind === "series") metricIndex = index;
+  if (kind === "span") span = index;
+  if (kind === "breakdown") splitBy = index;
+  render();
+  document.getElementById(kind + index)?.focus({ preventScroll: true });
+}
+function options(kind, labels, chosen) {
+  return `<div class="segments" role="group" aria-label="${kind}">${labels.map((s, i) => `<button id="${kind}${i}" aria-pressed="${i === chosen}" onclick="chooseMetric('${kind}',${i})">${s}</button>`).join("")}</div>`;
+}
+function graphPoint(i) {
+  const row = chartRows[i];
+  if (!row) return;
+  const area = document.querySelector(".plot");
+  area.querySelector(".guide").style.left = row.at + "%";
+  const out = area.querySelector("output");
+  out.textContent = row.label + " · " + row.text;
+  out.style.left = Math.max(16, Math.min(84, row.at)) + "%";
+  area.querySelector("input").setAttribute("aria-valuetext", out.textContent);
+}
+function trend(values, labels, format) {
+  const max = Math.max(1, Math.ceil((Math.max(...values) * 1.04) / 4) * 4),
+    avg = values.reduce((s, v) => s + v, 0) / values.length;
+  chartRows = values.map((v, i) => ({
+    at: (i * 100) / Math.max(values.length - 1, 1),
+    top: 100 - (100 * v) / max,
+    label: labels[i],
+    text: format(v),
+  }));
+  const line = chartRows.map((r) => r.at * 8 + "," + r.top * 2).join(" ");
+  const peak = chartRows[values.indexOf(Math.max(...values))];
+  const ticks = Array.from({ length: 5 }, (_, i) =>
+    Math.round(((values.length - 1) * i) / 4),
+  );
+  const axis = (v) =>
+    v >= 1000 ? (v / 1000).toFixed(1) + "k" : Math.round(v * 10) / 10;
+  return `<div class="graph"><div class="axis">${[1, 0.75, 0.5, 0.25, 0].map((v) => `<span>${axis(v * max)}</span>`).join("")}</div>
+ <div class="plot" onpointermove="graphPoint(Math.round(Math.min(1,Math.max(0,(event.clientX-this.getBoundingClientRect().left)/this.clientWidth))*${values.length - 1}))">
+ <svg aria-hidden="true" viewBox="0 0 800 200" preserveAspectRatio="none">
+ <defs><linearGradient id="fillArea" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--a)" stop-opacity=".24"/><stop offset="1" stop-color="var(--a)" stop-opacity=".01"/></linearGradient></defs>
+ ${[0, 50, 100, 150, 200].map((y) => `<path d="M0 ${y}H800" stroke="var(--line)" stroke-dasharray="3 4"/>`).join("")}
+ <polygon points="0,200 ${line} 800,200" fill="url(#fillArea)"/>
+ <path d="M0 ${200 - (200 * avg) / max}H800" stroke="var(--sub)" stroke-dasharray="6 6" vector-effect="non-scaling-stroke"/>
+ <polyline points="${line}" stroke="var(--tone)" fill="none" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+ </svg><span class="peak" style="left:${peak.at}%;top:${peak.top}%"></span><div class="guide"></div><output></output>
+ <input aria-label="Inspect chart" type="range" min="0" max="${values.length - 1}" value="${values.length - 1}" onfocus="graphPoint(this.value)" oninput="graphPoint(this.value)">
+ </div><div class="dates">${ticks.map((i) => `<span>${esc(labels[i])}</span>`).join("")}</div></div>`;
+}
+function dashboard(model) {
+  const {
+    title,
+    ranges,
+    metrics,
+    labels,
+    panel,
+    groups,
+    items,
+    format,
+    note,
+    legend,
+  } = model;
+  const selected = metrics[metricIndex];
+  const total = items.reduce((s, t) => s + t[1], 0);
+  return `<div class="dash">
+ <section class="primary-chart"><div class="cap"><h2>${title}</h2>${options("span", ranges, span)}</div>
+ <div class="strip">${metrics.map(([key, display], i) => `<button id="series${i}" aria-pressed="${metricIndex === i}" onclick="chooseMetric('series',${i})"><small>${key}</small><strong>${display}</strong></button>`).join("")}</div>
+ <div class="legend"><b>${selected[4]}</b><small>Mean ${selected[3](selected[2].reduce((s, v) => s + v, 0) / labels.length)}</small></div>
+ ${trend(selected[2], labels, selected[3])}
+ <div class="note">${legend}</div></section>
+ <section class="distribution"><div class="cap"><h2>${panel}</h2></div><div class="mix"><small>${note}</small><strong>${format(total)}</strong>
+ ${options("breakdown", groups, splitBy)}
+ <div class="mixrows">${items
+   .slice(0, 6)
+   .map(
+     ([name, v, alert]) =>
+       `<div class="item"><div class="line"><span>${esc(String(name))}</span><b>${format(v)}</b></div><div class="bar"><div class="${alert ? "attention" : ""}" style="width:${total ? (v * 100) / total : 0}%"></div></div></div>`,
+   )
+   .join("")}</div>
+ ${items.length > 6 ? "<small>Top six categories shown</small>" : ""}</div></section></div>`;
+}
+function riskOverview(events) {
+  const windowSize = [15, 30, 60][span];
+  const viewed = events.slice(0, windowSize).reverse();
+  const avg = (arr) => arr.reduce((sum, v) => sum + v, 0) / (arr.length || 1);
+  const scores = viewed.map((t) => t.score);
+  const amounts = viewed.map((t) => t.amount);
+  let count = 0;
+  const open = viewed.map((t) => {
+    if (t.score >= 60 && !t.resolved) count++;
+    return count;
+  });
+  const labels = viewed.map((_, i) =>
+    i === viewed.length - 1 ? "Latest" : "#" + (i + 1),
+  );
+  const items = ["Critical", "High", "Medium", "Low"].map((name, i) => {
+    const entries = viewed.filter((t) => band(t.score) === name);
+    return [
+      name,
+      splitBy ? entries.reduce((s, t) => s + t.amount, 0) : entries.length,
+      i < 2,
+    ];
+  });
+  return dashboard({
+    title: "Payment activity",
+    ranges: ["15", "30", "60"],
+    labels,
+    metrics: [
+      [
+        "Mean risk",
+        avg(scores).toFixed(1) + " / 100",
+        scores,
+        (v) => String(+v.toFixed(1)),
+        "Risk score",
+      ],
+      [
+        "Volume",
+        money(amounts.reduce((a, b) => a + b, 0)),
+        amounts,
+        money,
+        "Payment amount",
+      ],
+      [
+        "Open alerts",
+        count,
+        open,
+        (v) => String(+v.toFixed(1)),
+        "Cumulative open alerts",
+      ],
+    ],
+    panel: "Risk distribution",
+    groups: ["Payments", "Amount"],
+    items,
+    format: splitBy ? money : String,
+    note: splitBy ? "Payment volume" : "Payments reviewed",
+    legend: `<b>Latest ${viewed.length} payments</b> Review threshold ≥ 60`,
+  });
 }

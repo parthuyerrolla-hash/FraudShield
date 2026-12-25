@@ -15,7 +15,8 @@ function theme() {
   document.body.classList.toggle("dark");
   localStorage.FraudShieldDark = document.body.classList.contains("dark");
 }
-if (localStorage.FraudShieldDark !== "false") document.body.classList.add("dark");
+if (localStorage.FraudShieldDark !== "false")
+  document.body.classList.add("dark");
 function toast(msg) {
   $("#toast").textContent = msg;
   clearTimeout(timer);
@@ -44,7 +45,7 @@ function table(head, items) {
         .map((h) => "<th>" + h + "</th>")
         .join(
           "",
-        )}</tr></thead><tbody>${items.map((r) => "<tr>" + r.map((x,i) => '<td data-label="'+head.split('|')[i]+'">' + x + "</td>").join("") + "</tr>").join("")}</tbody></table>`
+        )}</tr></thead><tbody>${items.map((r) => "<tr>" + r.map((x, i) => '<td data-label="' + head.split("|")[i] + '">' + x + "</td>").join("") + "</tr>").join("")}</tbody></table>`
     : "<p>No matching records yet.</p>";
 }
 function chart(values, labels) {
@@ -57,10 +58,10 @@ function go(p) {
   $("nav").innerHTML = pages
     .map(
       (x) =>
-        `<button class="${x === page ? "active" : ""}" onclick="go('${x}')">${x}</button>`,
+        `<button aria-current="${x === page ? "page" : "false"}" class="${x === page ? "active" : ""}" onclick="go('${x}')">${x}</button>`,
     )
     .join("");
-  $("#title").textContent = p;
+  $("#title").textContent = p === pages[0] ? "Payment risk" : p;
   render();
 }
 async function api(action = "state", args = {}, silent = false) {
@@ -77,8 +78,15 @@ async function api(action = "state", args = {}, silent = false) {
     $("#status").textContent = "● Connected";
     if (result.message) toast(result.message);
     // Keep the focused row intact when polling has nothing new to show.
-    if(silent && data && JSON.stringify(data.events)===JSON.stringify(result.events) && data.cfg.running===result.cfg.running)return true;
-    if(silent && document.querySelector('button:active,dialog[open]'))return true;
+    if (
+      silent &&
+      data &&
+      JSON.stringify(data.events) === JSON.stringify(result.events) &&
+      data.cfg.running === result.cfg.running
+    )
+      return true;
+    if (silent && document.querySelector("button:active,dialog[open]"))
+      return true;
     data = result;
     if (!silent || !document.activeElement.matches("input,select")) go(page);
     return true;
